@@ -12,9 +12,15 @@ async function save(formData: FormData) {
   const units = formData.get("units") === "mi" ? "mi" : "km";
   if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate)) redirect("/setup?error=date");
 
+  const { data: before } = await db().from("athletes").select("start_date").eq("id", session.athleteId).single();
+  if (before && before.start_date !== startDate) {
+    // New start date: forget cached runs so the next sync fetches from the new date.
+    await db().from("activities").delete().eq("athlete_id", session.athleteId);
+  }
+
   const { error } = await db()
     .from("athletes")
-    .update({ start_date: startDate, units })
+    .update({ start_date: startDate, units, ...(before?.start_date !== startDate && { last_synced_at: null }) })
     .eq("id", session.athleteId);
   if (error) {
     console.error("Saving settings failed:", error.message);
