@@ -25,3 +25,9 @@ main { max-width: 36rem; margin: 0 auto; padding: 2rem 1rem; }
   cursor: pointer;
 }
 .error { color: #b3261e; }
+a { color: inherit; }
+.stack { display: grid; gap: 1rem; justify-items: start; }
+.stack label { display: grid; gap: 0.3rem; }
+fieldset { border: 1px solid currentColor; border-radius: 6px; }
+fieldset label { display: flex !important; gap: 0.4rem; align-items: center; }
+input[type="date"] { font: inherit; padding: 0.3rem; }

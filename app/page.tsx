@@ -1,5 +1,7 @@
 import { getSession } from "@/lib/session";
 import { db } from "@/lib/db";
+import { redirect } from "next/navigation";
+import Link from "next/link";
 
 const ERRORS: Record<string, string> = {
   denied: "Strava connection was cancelled.",
@@ -15,8 +17,11 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
 
   // Check the runner really is saved in the database.
   const athlete = session
-    ? (await db().from("athletes").select("name").eq("id", session.athleteId).maybeSingle()).data
+    ? (await db().from("athletes").select("name, start_date, units").eq("id", session.athleteId).maybeSingle()).data
     : null;
+
+  // Connected but hasn't chosen a start date yet: send them to set up.
+  if (athlete && !athlete.start_date) redirect("/setup");
 
   return (
     <main>
@@ -27,7 +32,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
 
       {session && athlete ? (
         <>
-          <p>Hello, {session.name}! You&apos;re connected to Strava, and your connection is saved.</p>
+          <p>Hello, {session.name}! You&apos;re connected to Strava.</p>
+          <p>
+            Journey started: <strong>{new Date(athlete.start_date).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}</strong>
+            {" · "}Units: <strong>{athlete.units === "mi" ? "miles" : "km"}</strong>
+            {" · "}<Link href="/setup">Edit</Link>
+          </p>
           <form action="/api/logout" method="post">
             <button type="submit">Log out</button>
           </form>
