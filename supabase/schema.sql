@@ -29,3 +29,7 @@ create index if not exists activities_athlete_start on activities (athlete_id, s
 -- Lock both tables: only our server (using the secret key) can read or write them.
 alter table athletes enable row level security;
 alter table activities enable row level security;
+
+-- Let the app's server (the secret / service_role key) use these tables.
+-- Newer Supabase projects don't grant this automatically.
+grant select, insert, update, delete on athletes, activities to service_role;
