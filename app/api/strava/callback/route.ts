@@ -1,6 +1,7 @@
 // Strava sends the user back here after they click "Authorize".
 import { NextRequest, NextResponse } from "next/server";
 import { encodeSession, SESSION_COOKIE } from "@/lib/session";
+import { db } from "@/lib/db";
 
 export async function GET(req: NextRequest) {
   const appUrl = process.env.APP_URL!;
@@ -29,7 +30,20 @@ export async function GET(req: NextRequest) {
   if (!tokenRes.ok) return NextResponse.redirect(`${appUrl}/?error=token`);
   const data = await tokenRes.json();
 
-  // Step 3 will save data.access_token / data.refresh_token / data.expires_at in Supabase.
+  // Save (or update) this runner and their tokens. Tokens never leave the server.
+  const { error } = await db()
+    .from("athletes")
+    .upsert({
+      id: data.athlete.id,
+      name: data.athlete.firstname,
+      access_token: data.access_token,
+      refresh_token: data.refresh_token,
+      expires_at: new Date(data.expires_at * 1000).toISOString(),
+    });
+  if (error) {
+    console.error("Saving athlete failed:", error.message);
+    return NextResponse.redirect(`${appUrl}/?error=db`);
+  }
 
   const res = NextResponse.redirect(appUrl);
   res.cookies.set(SESSION_COOKIE, encodeSession({ athleteId: data.athlete.id, name: data.athlete.firstname }), {
