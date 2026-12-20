@@ -6,5 +6,6 @@ export function db() {
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SECRET_KEY;
   if (!url || !key) throw new Error("SUPABASE_URL or SUPABASE_SECRET_KEY is not set in .env.local");
-  return createClient(url, key, { auth: { persistSession: false } });
+  // Keep only "https://xxxx.supabase.co", in case extra like "/rest/v1/" was pasted.
+  return createClient(new URL(url.trim()).origin, key.trim(), { auth: { persistSession: false } });
 }
